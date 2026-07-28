@@ -173,6 +173,7 @@ function createEnvironment() {
       HOME: homeDir,
       USERPROFILE: homeDir,
       FAKE_CLAUDE_LOG: claudeLogFile,
+      CC_PLUGIN_CODEX_CLAUDE_BIN: path.join(binDir, "claude"),
       PATH: `${binDir}${path.delimiter}${process.env.PATH || ""}`,
     },
   };
@@ -902,31 +903,24 @@ function startMockProvider({
             "multi_agent_v1",
             "spawn_agent should be exposed under the multi_agent_v1 namespace"
           );
-          const agentTypeDescription = getToolParameterDescription(body, "spawn_agent", "agent_type");
           if (mode === "builtin-alias") {
             assert.ok(
               bodyText.includes("--builtin-agent"),
               "legacy built-in rescue alias should preserve the routing flag in the parent turn"
             );
           }
-          const defaultRoleBlock = extractRoleBlock(agentTypeDescription, "default");
           assert.ok(
-            typeof defaultRoleBlock === "string" && defaultRoleBlock.includes("Default agent."),
-            `parent turn should advertise the built-in default role in the spawn_agent schema, saw: ${defaultRoleBlock}`
+            bodyText.includes("chat-model picker") &&
+              bodyText.includes("subagent override allowlist"),
+            "parent turn should distinguish selectable chat models from valid subagent overrides"
           );
           assert.ok(
-            bodyText.includes("retry once with") && bodyText.includes("gpt-5.4"),
-            "parent turn should include the narrow gpt-5.4 fallback guidance for mini-unavailable errors"
-          );
-          assert.ok(
-            bodyText.includes("Do not use that fallback for arbitrary failures"),
-            "parent turn should forbid broad fallback on generic spawn failures"
+            bodyText.includes("Do not guess, retry, or substitute a model override"),
+            "parent turn should forbid guessed model fallbacks"
           );
 
           const spawnArgs = {
-            agent_type: "default",
-            model: "gpt-5.4-mini",
-            reasoning_effort: "medium",
+            fork_context: false,
             message:
               spawnMessage ??
               "You are a transient forwarding worker for Claude Code rescue.\n" +

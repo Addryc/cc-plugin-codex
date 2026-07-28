@@ -44,11 +44,11 @@ Background contract:
   - do not silently drop the completion notification path when the parent provided a non-empty parent thread id
 
 Spawn-agent defaults:
-- `agent_type: "default"`
-- `fork_context: false`
-- `model: "gpt-5.4-mini"`
-- `reasoning_effort: "medium"`
-- If that model is explicitly unavailable, retry once with `model: "gpt-5.4"` and the same effort.
+- omit `agent_type`, `model`, and `reasoning_effort`; let the current delegation runtime choose supported defaults
+- pass a self-contained forwarding message
+- disable context forking only when the current `spawn_agent` schema exposes that control
+- never infer a valid subagent override from the app's chat-model picker or `/v1/models`
+- if the launch fails, surface the failure instead of guessing or retrying with another model
 
 Completion steering:
 - When a reserved review job id exists, steer to:
