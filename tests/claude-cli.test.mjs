@@ -4,6 +4,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 
 import {
   StreamParser,
@@ -13,6 +14,7 @@ import {
   resolveDefaultModel,
   resolveDefaultEffort,
   resolveClaudeBin,
+  resolveClaudeConfigDir,
   buildArgs,
   MODEL_ALIASES,
   EFFORT_ALIASES,
@@ -682,6 +684,52 @@ describe("resolveClaudeBin", () => {
     assert.equal(
       checked[0].toLowerCase(),
       "c:\\npm\\claude.exe"
+    );
+  });
+});
+
+describe("resolveClaudeConfigDir", () => {
+  it("preserves an explicit Claude config directory", () => {
+    assert.equal(
+      resolveClaudeConfigDir({
+        env: {
+          CLAUDE_CONFIG_DIR: " /custom/claude-config ",
+          CODEX_SANDBOX: "seatbelt",
+          CLAUDE_CODE_OAUTH_TOKEN: "token",
+        },
+        runtimeRoot: "/plugin/runtime",
+      }),
+      "/custom/claude-config"
+    );
+  });
+
+  it("uses plugin runtime state for environment-authenticated Codex sandboxes", () => {
+    assert.equal(
+      resolveClaudeConfigDir({
+        env: {
+          CODEX_SANDBOX: "seatbelt",
+          CLAUDE_CODE_OAUTH_TOKEN: "token",
+        },
+        runtimeRoot: "/plugin/runtime",
+      }),
+      path.join("/plugin/runtime", "claude-config")
+    );
+  });
+
+  it("preserves normal Claude home behavior outside the safe redirect case", () => {
+    assert.equal(
+      resolveClaudeConfigDir({
+        env: { CODEX_SANDBOX: "seatbelt" },
+        runtimeRoot: "/plugin/runtime",
+      }),
+      null
+    );
+    assert.equal(
+      resolveClaudeConfigDir({
+        env: { CLAUDE_CODE_OAUTH_TOKEN: "token" },
+        runtimeRoot: "/plugin/runtime",
+      }),
+      null
     );
   });
 });

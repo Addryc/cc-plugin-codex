@@ -74,6 +74,28 @@ export function resolveClaudeBin(options = {}) {
   return "claude";
 }
 
+/** @visibleForTesting */
+export function resolveClaudeConfigDir(options = {}) {
+  const env = options.env ?? process.env;
+  const configured = String(env.CLAUDE_CONFIG_DIR ?? "").trim();
+  if (configured) {
+    return configured;
+  }
+
+  const sandboxed = String(env.CODEX_SANDBOX ?? "").trim();
+  const hasEnvironmentAuth = [
+    env.CLAUDE_CODE_OAUTH_TOKEN,
+    env.ANTHROPIC_API_KEY,
+    env.ANTHROPIC_AUTH_TOKEN,
+  ].some((value) => String(value ?? "").trim());
+  if (!sandboxed || !hasEnvironmentAuth) {
+    return null;
+  }
+
+  const runtimeRoot = options.runtimeRoot ?? resolvePluginRuntimeRoot();
+  return path.join(runtimeRoot, "claude-config");
+}
+
 const CLAUDE_BIN = resolveClaudeBin();
 export const MAX_STREAM_PARSER_UNKNOWN_EVENTS = 50;
 export const MAX_STREAM_PARSER_PARSE_ERRORS = 50;
@@ -774,10 +796,18 @@ export async function runClaudeTurn(cwd, prompt, options = {}) {
     ...options,
   });
 
+  const claudeConfigDir = resolveClaudeConfigDir();
+  const childEnv = { ...process.env };
+  if (claudeConfigDir) {
+    fs.mkdirSync(claudeConfigDir, { recursive: true, mode: 0o700 });
+    childEnv.CLAUDE_CONFIG_DIR = claudeConfigDir;
+  }
+
   return new Promise((resolve, reject) => {
     const proc = spawn(CLAUDE_BIN, args, {
       cwd,
       detached: true, // new process group for safe cancellation
+      env: childEnv,
       stdio: ["pipe", "pipe", "pipe"],
     });
 

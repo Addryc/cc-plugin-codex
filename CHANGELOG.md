@@ -2,6 +2,7 @@
 
 ## v1.3.0
 
+- Keep environment-authenticated Claude subprocess session state inside the writable plugin runtime when Codex sandboxing blocks `~/.claude/session-env`.
 - Let built-in forwarding children use the delegation runtime's supported default model instead of assuming chat-picker models are valid `spawn_agent` overrides.
 - Preserve the originating workspace when reserved background job ids pass through built-in rescue, review, and adversarial-review forwarding children.
 - Store plugin state under Codex's injected marketplace-qualified `PLUGIN_DATA` root, migrate the legacy `cc` and `claude-code` namespaces, and configure the destination plus migration roots for sandboxed writes. Existing sessions receive explicit restart-and-rerun guidance before review-gate changes continue, and uninstall removes the plugin-specific writable-root grants.
